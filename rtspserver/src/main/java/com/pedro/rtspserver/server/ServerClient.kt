@@ -166,7 +166,9 @@ class ServerClient(
     CoroutineScope(Dispatchers.IO).launch {
       canSend = false
       startTs = 0L
-      rtspSender.stop()
+      // A TCP write ignores cancellation. BaseSender.stop waits 1s, then runs unlockNeeded
+      // so a sender blocked on backpressure can be unblocked by closing this socket.
+      rtspSender.stop(unlockNeeded = { socket.close() })
       job?.cancelAndJoin()
       job = null
       socket.close()
